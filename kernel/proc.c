@@ -14,6 +14,7 @@ struct proc *initproc;
 
 int nextpid = 1;
 struct spinlock pid_lock;
+struct spinlock PRNG_lock;
 
 extern void forkret(void);
 static void freeproc(struct proc *p);
@@ -680,4 +681,26 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+uint state_randomness_var = 1; // Changed to uint
+
+int sys_lcg_srand_caller(void)
+{
+  acquire(&PRNG_lock);
+  unsigned int seed;
+  argint(0, (int*)&seed);
+  state_randomness_var = seed;
+  release(&PRNG_lock);
+  return 0;
+}
+
+uint sys_lcg_rand_caller(void){ // Changed return type to uint
+  // LCG parameters
+  acquire(&PRNG_lock);
+  const unsigned int a = 1664525;
+  const unsigned int b = 1013904223;
+  state_randomness_var = a * state_randomness_var + b;
+  release(&PRNG_lock);
+
+  return state_randomness_var;
 }

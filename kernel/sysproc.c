@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "israeli_lock.h"
 
 uint64
 sys_exit(void)
@@ -24,6 +25,7 @@ sys_getpid(void)
 uint64
 sys_fork(void)
 {
+
   return fork();
 }
 
@@ -89,3 +91,70 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_lcg_srand(void)
+{
+  return sys_lcg_srand_caller();
+}
+
+uint64
+sys_lcg_rand(void){
+  // LCG parameters
+  return sys_lcg_rand_caller();
+}
+
+uint64
+sys_setgid(void){
+  int gid;
+  argint(0, &gid);
+  myproc()->gid = gid;
+  return 0;
+}
+
+uint64
+sys_getgid(void){
+  return myproc()->gid;
+}
+
+uint64
+sys_israeli_acquire(void)
+{
+  int id;
+
+  argint(0, &id);
+
+  return israeli_acquire(id);
+}
+
+uint64 sys_israeli_create(void)
+{
+  printf("DEBUG: israeli_create called from sysproc\n");
+  int favoritism;
+  argint(0, &favoritism);
+
+  int id = israeli_create(favoritism);
+
+  return id;   // MUST return id, not 0 always
+}
+
+uint64
+sys_israeli_release(void)
+{
+  int id;
+
+  argint(0, &id);
+
+  return israeli_release(id);
+}
+
+uint64
+sys_israeli_destroy(void)
+{
+  int id;
+
+  argint(0, &id);
+
+  return israeli_destroy(id);
+}
+

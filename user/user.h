@@ -22,6 +22,14 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+int lcg_srand(unsigned int seed);
+int lcg_rand(void);
+int setgid(int gid);
+int getgid(void);
+int israeli_create(int favoritism);
+int israeli_acquire(int id);
+int israeli_release(int id);
+int israeli_destroy(int id);
 
 // ulib.c
 int stat(const char*, struct stat*);

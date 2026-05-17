@@ -106,6 +106,9 @@ void            yield(void);
 int             either_copyout(int user_dst, uint64 dst, void *src, uint64 len);
 int             either_copyin(void *dst, int user_src, uint64 src, uint64 len);
 void            procdump(void);
+int             sys_lcg_srand_caller(void);
+uint             sys_lcg_rand_caller(void);
+
 
 // swtch.S
 void            swtch(struct context*, struct context*);
@@ -117,6 +120,13 @@ void            initlock(struct spinlock*, char*);
 void            release(struct spinlock*);
 void            push_off(void);
 void            pop_off(void);
+
+// israeli_lock.c
+void            israeli_lock_init(void);
+int             israeli_create(int favoritism);
+int             israeli_acquire(int id);
+int             israeli_release(int id);
+int             israeli_destroy(int id);
 
 // sleeplock.c
 void            acquiresleep(struct sleeplock*);
@@ -135,6 +145,7 @@ char*           strncpy(char*, const char*, int);
 
 // syscall.c
 void            argint(int, int*);
+void           arguint(int, uint*);
 int             argstr(int, char*, int);
 void            argaddr(int, uint64 *);
 int             fetchstr(uint64, char*, int);
