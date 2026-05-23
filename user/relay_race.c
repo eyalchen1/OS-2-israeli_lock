@@ -25,7 +25,6 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
-    // Two pipes: One for Child->Parent (scores), one for Parent->Child (ACKs)
     int c2p_pipe[2]; 
     int p2c_pipe[2];
     
@@ -49,26 +48,21 @@ int main(int argc, char *argv[]) {
             }
             
             if (pid == 0) {
-                // --- CHILD PROCESS ---
-                close(c2p_pipe[0]); // Child doesn't read scores
-                close(p2c_pipe[1]); // Child doesn't write ACKs
+                close(c2p_pipe[0]);
+                close(p2c_pipe[1]); 
                 setgid(t);
 
                 while (1) {
                     israeli_acquire(lock_id);
 
-                    // 1. Child prints safely
                     printf("Runner %d (Team %d) acquired the baton\n", getpid(), t);
 
-                    // 2. Child sends score
                     unsigned char team_byte = (unsigned char)t;
                     write(c2p_pipe[1], &team_byte, 1);
 
-                    // 3. Child WAITS for the parent to finish printing
                     char ack;
                     read(p2c_pipe[0], &ack, 1); 
 
-                    // 4. Parent is done, child releases lock
                     israeli_release(lock_id);
 
                     sleep(1); 
@@ -80,20 +74,18 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    // --- PARENT PROCESS ---
-    close(c2p_pipe[1]); // Parent doesn't write scores
-    close(p2c_pipe[0]); // Parent doesn't read ACKs
+
+    close(c2p_pipe[1]); 
+    close(p2c_pipe[0]);
 
     int scores[NUM_TEAMS] = {0};
     int winning_team = -1;
     unsigned char scoring_team;
 
-    // 1. Parent waits for a score
     while (read(c2p_pipe[0], &scoring_team, 1) > 0) {
         int t_id = (int)scoring_team;
         scores[t_id]++;
         
-        // 2. Parent prints safely (child is paused holding the lock)
         printf(">> [SCORE] Team %d score = %d\n", t_id, scores[t_id]);
 
         // Check for winner
@@ -102,7 +94,6 @@ int main(int argc, char *argv[]) {
             break; 
         }
 
-        // 3. Parent tells the child it is safe to proceed
         char ack = 1;
         write(p2c_pipe[1], &ack, 1);
     }

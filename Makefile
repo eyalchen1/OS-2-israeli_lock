@@ -135,7 +135,7 @@ UPROGS=\
 	$U/_zombie\
 	$U/_randomTest\
 	$U/_test_israeli\
-	$U/_relay_tournament\
+	$U/_relay_race\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

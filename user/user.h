@@ -23,7 +23,7 @@ char* sbrk(int);
 int sleep(int);
 int uptime(void);
 int lcg_srand(unsigned int seed);
-int lcg_rand(void);
+uint lcg_rand(void);
 int setgid(int gid);
 int getgid(void);
 int israeli_create(int favoritism);

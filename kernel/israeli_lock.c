@@ -78,26 +78,19 @@ int israeli_acquire(int id)
     struct proc *p = myproc();
 
     acquire(&lk->lock);
-
-    // If lock is completely free and nobody is waiting, grab it directly
     if(lk->owner == 0 && lk->qsize == 0) {
         lk->owner = p;
         release(&lk->lock);
         return 0;
     }
 
-    // Otherwise, we must join the queue (do not bypass it)
     if(lk->qsize >= 16) {
-        // Handle queue overflow safely (though prompt assumes max 16)
         release(&lk->lock);
         return -1; 
     }
 
     lk->queue[lk->qsize++] = p;
-
-    // Wait until the releaser specifically makes us the owner
     while(lk->owner != p) {
-        // Sleep on our own process pointer to allow targeted wakeups
         sleep(p, &lk->lock); 
     }
 
@@ -114,43 +107,33 @@ int israeli_release(int id)
 
     acquire(&lk->lock);
 
-    // Only the owner can release it (or check if it's actually held)
     if(lk->owner != p) {
         release(&lk->lock);
         return -1;
     }
-
-    // If no one is waiting in the queue, just free the lock
     if(lk->qsize == 0) {
         lk->owner = 0;
         release(&lk->lock);
         return 0;
     }
 
-    // --- FAVORITISM LOGIC ---
     int my_gid = p->gid;
-    int chosen_idx = 0; // Default to 0 (FIFO)
+    int chosen_idx = 0; 
 
-    // Search for a process with the same GID
     for(int i = 0; i < lk->qsize; i++) {
         if(lk->queue[i]->gid == my_gid) {
-            // Found one! Roll the dice.
             if((sys_lcg_rand_caller() % 100) < lk->favoritism) {
                 chosen_idx = i;
             }
-            break; // Stop at the earliest one in the queue
+            break;
         }
     }
 
     struct proc *next_owner = lk->queue[chosen_idx];
-
-    // Remove the chosen process from the queue by shifting elements left
     for(int i = chosen_idx; i < lk->qsize - 1; i++) {
         lk->queue[i] = lk->queue[i + 1];
     }
     lk->qsize--;
-
-    // Targeted hand-off: make them the owner and wake ONLY them up
     lk->owner = next_owner;
     wakeup(next_owner);
 
